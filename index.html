@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para a Lisa</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%);
+            font-family: 'Georgia', 'Times New Roman', serif;
+            overflow: hidden;
+        }
+
+        /* Botão Flutuante de Controle de Música */
+        .music-control {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            background-color: #ffffff;
+            border: 2px solid #ce93d8;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: transform 0.2s, background-color 0.3s;
+        }
+
+        .music-control:hover {
+            transform: scale(1.1);
+        }
+
+        .music-icon {
+            font-size: 18px;
+            color: #6a1b9a;
+            user-select: none;
+        }
+
+        .playing .music-icon {
+            animation: spin 3s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .container {
+            position: relative;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* Envelope Base */
+        .envelope {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            background-color: #ba68c8;
+            box-shadow: 0 8px 20px rgba(106, 27, 154, 0.2);
+            z-index: 3;
+            border-radius: 8px;
+        }
+
+        /* Aba superior */
+        .envelope::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 100px solid #ab47bc;
+            z-index: 4;
+            transform-origin: top;
+            transition: transform 0.6s ease-in-out;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        /* Corpo do envelope */
+        .envelope::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid #8e24aa;
+            border-right: 150px solid #8e24aa;
+            border-bottom: 100px solid #7b1fa2;
+            z-index: 5;
+            pointer-events: none;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+
+        /* Selo Personalizado L + K */
+        .seal {
+            position: absolute;
+            top: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #7b1fa2, #4a148c);
+            border: 2px solid #e1bee7;
+            border-radius: 50%;
+            z-index: 6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .container.open .envelope::before {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .container.open .seal {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.5);
+            pointer-events: none;
+        }
+
+        /* A Carta */
+        .letter {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 280px;
+            height: 180px;
+            background-color: #fffdfa;
+            padding: 22px 20px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: transform 0.8s ease-in-out 0.4s, height 0.8s ease-in-out 0.4s, z-index 0s 0.4s;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        .container.open .letter {
+            transform: translateY(-160px);
+            height: 380px;
+            z-index: 6;
+            overflow-y: auto;
+        }
+
+        .letter::-webkit-scrollbar {
+            width: 5px;
+        }
+        .letter::-webkit-scrollbar-thumb {
+            background-color: #ce93d8;
+            border-radius: 10px;
+        }
+
+        /* Conteúdo */
+        .letter-content {
+            font-size: 14px;
+            color: #3e2723;
+            line-height: 1.7;
+            text-align: justify;
+        }
+
+        .letter-content h3 {
+            color: #6a1b9a;
+            margin-top: 0;
+            font-weight: normal;
+            font-style: italic;
+            font-size: 18px;
+        }
+
+        /* Seção de Motivos */
+        .reasons-section {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px dashed #ce93d8;
+            text-align: center;
+        }
+
+        .reason-btn {
+            background-color: #8e24aa;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-family: inherit;
+            font-size: 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        .reason-btn:hover {
+            background-color: #6a1b9a;
+            transform: scale(1.03);
+        }
+
+        .reason-box {
+            margin-top: 12px;
+            font-style: italic;
+            color: #6a1b9a;
+            font-size: 13px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s;
+        }
+
+        /* Seção Abra Quando... */
+        .open-when-section {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px dashed #ce93d8;
+            text-align: center;
+        }
+
+        .open-when-title {
+            font-size: 14px;
+            color: #6a1b9a;
+            font-style: italic;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .open-when-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .when-btn {
+            background-color: #f3e5f5;
+            color: #4a148c;
+            border: 1px solid #ce93d8;
+            padding: 8px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .when-btn:hover {
+            background-color: #e1bee7;
+            transform: translateY(-2px);
+        }
+
+        /* Modal / Pop-up de Mensagem */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #fffdfa;
+            width: 85%;
+            max-width: 320px;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            border: 2px solid #ba68c8;
+        }
+
+        .modal-card p {
+            font-size: 14px;
+            color: #3e2723;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .modal-close-btn {
+            background-color: #7b1fa2;
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 15px;
+            font-family: inherit;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* Animação dos Lírios */
+        .lily {
+            position: absolute;
+            top: -60px;
+            pointer-events: none;
+            z-index: 100;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg) scale(1.2); opacity: 0; }
+        }
+
+        .lily-img {
+            width: 48px;
+            height: auto;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.15));
+        }
+    </style>
+</head>
+<body>
+
+<!-- Botão de Controle de Música -->
+<div class="music-control" id="musicBtn" onclick="toggleMusic(event)" title="Tocar / Pausar Música">
+    <span class="music-icon" id="musicIcon">🎵</span>
+</div>
+
+<!-- Áudio de Fundo -->
+<audio id="bgMusic" src="musica.mp3" loop preload="auto"></audio>
+
+<div class="container" id="mailContainer">
+    <div class="envelope"></div>
+    <div class="seal">L + K</div>
+    <div class="letter">
+        <div class="letter-content">
+            <h3>Minha querida Lisa,</h3>
+            
+            <p>Escrevo esta carta para tentar colocar em palavras um pouco do imenso amor que sinto por você todos os dias. Você é a melhor parte dos meus dias e o motivo do meu sorriso mais sincero.</p>
+
+            <p>Dizem que os lírios representam a pureza, a renovação e a admiração mais profunda. Para mim, eles são o reflexo exato de quem você é. Assim como o lírio se destaca por sua beleza única e delicadeza, a Lisa é e sempre será a minha maior inspiração.</p>
+
+            <p>Quero que saiba que vou me esforçar incansavelmente, todos os dias da minha vida, para ser a pessoa que você merece amar. Prometo cuidar de você, te apoiar em cada passo e renovar o meu amor por você a cada amanhecer.</p>
+
+            <p>Obrigado por ser exatamente quem você é para mim.</p>
+
+            <p style="text-align: right; font-weight: bold; color: #6a1b9a; font-style: italic;">Com todo o meu amor,<br>Para sempre seu.</p>
+
+            <!-- Seção Interativa dos Motivos -->
+            <div class="reasons-section">
+                <button class="reason-btn" onclick="showNextReason(event)">💜 Clique para ver um motivo pelo qual eu te amo</button>
+                <div class="reason-box" id="reasonText">Clique no botão acima...</div>
+            </div>
+
+            <!-- Seção Abra Quando... -->
+            <div class="open-when-section">
+                <div class="open-when-title">💌 Envelopes Secretos:</div>
+                <div class="open-when-grid">
+                    <button class="when-btn" onclick="openNote(event, 'miss')">Abra quando estiver com saudades...</button>
+                    <button class="when-btn" onclick="openNote(event, 'bad')">Abra quando tiver um dia difícil...</button>
+                    <button class="when-btn" onclick="openNote(event, 'smile')">Abra quando quiser sorrir...</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal para os bilhetes "Abra Quando" -->
+<div class="modal-overlay" id="noteModal">
+    <div class="modal-card">
+        <p id="noteText"></p>
+        <button class="modal-close-btn" onclick="closeNote()">Fechar com carinho</button>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('mailContainer');
+    const music = document.getElementById('bgMusic');
+    const musicBtn = document.getElementById('musicBtn');
+    let opened = false;
+    let isPlaying = false;
+
+    // Função para alternar música
+    function toggleMusic(event) {
+        if (event) event.stopPropagation();
+        
+        if (isPlaying) {
+            music.pause();
+            musicBtn.classList.remove('playing');
+            isPlaying = false;
+        } else {
+            playAudio();
+        }
+    }
+
+    function playAudio() {
+        music.play().then(() => {
+            musicBtn.classList.add('playing');
+            isPlaying = true;
+        }).catch(err => {
+            console.log("Reprodução bloqueada pelo navegador. Requer clique manual no botão 🎵.");
+        });
+    }
+
+    // Lista de Motivos
+    const reasons = [
+        "Amo o jeito como o seu sorriso ilumina qualquer dia ruim meu.",
+        "Amo como a gente se entende só pelo olhar.",
+        "Amo a sua bondade e o carinho que você tem com as pessoas.",
+        "Amo construir um futuro ao seu lado todos os dias.",
+        "Amo o fato de você ser minha melhor amiga e meu grande amor.",
+        "Amo a sensação de paz inacreditável quando estou te abraçando.",
+        "Amo como você deixa meu mundo infinitamente mais bonito!"
+    ];
+
+    let currentReasonIndex = 0;
+
+    function showNextReason(event) {
+        event.stopPropagation();
+        const reasonBox = document.getElementById('reasonText');
+        reasonBox.style.opacity = 0;
+        
+        setTimeout(() => {
+            reasonBox.innerText = `"${reasons[currentReasonIndex]}"`;
+            reasonBox.style.opacity = 1;
+            currentReasonIndex = (currentReasonIndex + 1) % reasons.length;
+        }, 200);
+    }
+
+    // Bilhetinhos "Abra Quando..."
+    const notes = {
+        miss: "Lembre-se de que não importa a distância ou o momento, meu coração está sempre com você. Fecha os olhos por um segundo e sinta meu abraço bem apertado. Logo estaremos juntinhos!",
+        bad: "Respira fundo, meu amor. Dias difíceis passam, mas o meu apoio e o meu carinho por você são para sempre. Estou aqui para o que der e vier, de mãos dadas com você.",
+        smile: "Sabe de uma coisa? Você é a pessoa mais incrível desse mundo e tem o sorriso mais lindo que eu já vi. Obrigado por transformar a minha vida!"
+    };
+
+    function openNote(event, type) {
+        event.stopPropagation();
+        document.getElementById('noteText').innerText = notes[type];
+        document.getElementById('noteModal').classList.add('active');
+    }
+
+    function closeNote() {
+        document.getElementById('noteModal').classList.remove('active');
+    }
+
+    // Desenho dos Lírios Roxo
+    const lilySVG = `
+        <svg viewBox="0 0 100 100" class="lily-img">
+            <path d="M50 15 Q65 30 85 40 Q65 55 50 80 Q35 55 15 40 Q35 30 50 15 Z" fill="#ce93d8"/>
+            <path d="M50 25 Q70 30 90 50 Q70 80 50 85 Q30 80 10 50 Q30 30 50 25 Z" fill="#ab47bc" opacity="0.9"/>
+            <path d="M50 50 Q60 40 70 35" stroke="#fbc02d" stroke-width="2" fill="none"/>
+            <circle cx="70" cy="35" r="2.5" fill="#e65100"/>
+            <path d="M50 50 Q40 40 30 35" stroke="#fbc02d" stroke-width="2" fill="none"/>
+            <circle cx="30" cy="35" r="2.5" fill="#e65100"/>
+            <path d="M50 50 Q50 35 50 25" stroke="#fbc02d" stroke-width="2" fill="none"/>
+            <circle cx="50" cy="25" r="2.5" fill="#e65100"/>
+            <circle cx="50" cy="50" r="4" fill="#fbc02d"/>
+        </svg>
+    `;
+
+    // Abertura do Envelope
+    container.addEventListener('click', () => {
+        if (!opened) {
+            container.classList.add('open');
+            opened = true;
+            createLilies();
+            playAudio();
+        }
+    });
+
+    function createLilies() {
+        const numberOfLilies = 20;
+
+        for (let i = 0; i < numberOfLilies; i++) {
+            setTimeout(() => {
+                const lily = document.createElement('div');
+                lily.classList.add('lily');
+                lily.innerHTML = lilySVG;
+                
+                lily.style.left = Math.random() * 90 + 'vw';
+                lily.style.animationDuration = (Math.random() * 4 + 4) + 's';
+                
+                document.body.appendChild(lily);
+                
+                lily.addEventListener('animationend', () => {
+                    lily.remove();
+                });
+            }, i * 250);
+        }
+    }
+</script>
+
+</body>
+</html>
